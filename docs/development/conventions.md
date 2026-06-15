@@ -53,6 +53,7 @@ All assets and static icons must be managed centrally within the Xcode Asset Cat
 
 1. **SF Symbols:** Prioritize native Apple SF Symbols for interface controls.
 2. **Custom Images:** Must be clean, transparent PNG files with precise alpha borders to avoid pixelation or jagged edges on dark backgrounds.
+3. **App Icon:** Configured using a single universal 1024x1024px PNG image named `icon-1024.png` placed in `AppIcon.appiconset`.
 
 ---
 

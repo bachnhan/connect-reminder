@@ -25,12 +25,14 @@ struct ContactPickerView: UIViewControllerRepresentable {
         }
         
         func contactPickerDidCancel(_ picker: CNContactPickerViewController) {
-            parent.dismiss()
+            // CNContactPickerViewController automatically dismisses itself.
+            // Do not call parent.dismiss() to avoid double-dismissal.
         }
         
         func contactPicker(_ picker: CNContactPickerViewController, didSelect contact: CNContact) {
             parent.onSelectContact(contact)
-            parent.dismiss()
+            // CNContactPickerViewController automatically dismisses itself.
+            // Do not call parent.dismiss() to avoid double-dismissal.
         }
     }
 }
