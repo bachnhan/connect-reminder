@@ -1,0 +1,30 @@
+name: ConnectReminder
+options:
+  bundleIdPrefix: com.nhannguyen
+targets:
+  ConnectReminder:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - ConnectReminder
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: true
+        INFOPLIST_KEY_UILaunchScreen_Generation: true
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UIRequiresFullScreen: true
+        PRODUCT_BUNDLE_IDENTIFIER: com.nhannguyen.ConnectReminder
+        DEVELOPMENT_TEAM: "XBQHTFFUK2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  ConnectReminderUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - ConnectReminderUITests
+    dependencies:
+      - target: ConnectReminder
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: true

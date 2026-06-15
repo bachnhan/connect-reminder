@@ -1,0 +1,549 @@
+diff --git a/app/[userid]/myprojects/[projectid]/plan/edit/[planId]/page.tsx b/app/[userid]/myprojects/[projectid]/plan/edit/[planId]/page.tsx
+index 749f65d21..0b07825c2 100644
+--- a/app/[userid]/myprojects/[projectid]/plan/edit/[planId]/page.tsx
++++ b/app/[userid]/myprojects/[projectid]/plan/edit/[planId]/page.tsx
+@@ -4,7 +4,7 @@ import { usePlanStore } from "@/components/plan/plan-store";
+ import { ProjectPageHeader } from "@/components/project-page-header";
+ import { useParams } from "next/navigation";
+ import Link from "next/link";
+-import { Map, Calendar as CalendarIcon, Columns3, Rows3, Save, ExternalLink, Check } from "lucide-react";
++import { Map, Calendar as CalendarIcon, Save, ExternalLink, Check } from "lucide-react";
+ import { useTranslation } from "react-i18next";
+ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+ import { useEffect, useMemo, useRef, useState } from "react";
+@@ -17,7 +17,6 @@ import {
+ import { Label } from "@/components/ui/label";
+ import { Input } from "@/components/ui/input";
+ import { AutoResizeTextarea } from "@/components/ui/auto-resize-textarea";
+-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+ import { cn } from "@/lib/utils";
+ import { toast } from "sonner";
+ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+@@ -55,7 +54,6 @@ export default function PlanDetailPage() {
+     const { tasks, columns, setProjectData, planLoading } = usePlanStore();
+     const { user, authResolved } = useUserStore();
+     const [task, setTask] = useState<Task | undefined>(undefined);
+-    const [viewMode, setViewMode] = useState<"column" | "row">("row");
+     const [activeStep, setActiveStep] = useState<number>(0);
+ 
+     // Local state for the new fields
+@@ -201,6 +199,20 @@ export default function PlanDetailPage() {
+                         const foundCol = columns.find(col => col.tasks.some(t => t.id === planId));
+                         if (foundCol) setSectionId(foundCol.id);
+                     }
++
++                    // Auto-select active step based on completion of steps 0, 1, 2
++                    const hasBg = !!(foundTask.background ?? "").trim();
++                    const hasAssign = !!(foundTask.assignment ?? "").trim();
++                    const hasMove = !!(foundTask.move ?? "").trim();
++                    if (hasBg && hasAssign && hasMove) {
++                        setActiveStep(3);
++                    } else if (hasBg && hasAssign) {
++                        setActiveStep(2);
++                    } else if (hasBg) {
++                        setActiveStep(1);
++                    } else {
++                        setActiveStep(0);
++                    }
+                 }
+             });
+         }
+@@ -437,276 +449,249 @@ export default function PlanDetailPage() {
+                                         isDirty={isDirty}
+                                         onSave={handleSave}
+                                     />
+-                                    <div className="flex items-center border rounded-md p-0.5 bg-background">
+-                                    <ToggleGroup type="single" value={viewMode} onValueChange={(v) => v && setViewMode(v as "column" | "row")}>
+-                                        <ToggleGroupItem value="row" size="sm" className="h-7 w-7 p-0">
+-                                            <Rows3 className="size-4" />
+-                                        </ToggleGroupItem>
+-                                        <ToggleGroupItem value="column" size="sm" className="h-7 w-7 p-0">
+-                                            <Columns3 className="size-4" />
+-                                        </ToggleGroupItem>
+-                                    </ToggleGroup>
+-                                    </div>
+                                 </div>
+                             </div>
+ 
+                             <div className="p-6">
+-                                <div className={cn(
+-                                    "grid gap-6 transition-all",
+-                                    viewMode === "column" ? "grid-cols-1 md:grid-cols-3" : "grid-cols-1"
+-                                )}>
+-                                    {/* Column View Logic */}
+-                                    {viewMode === "column" ? (
+-                                        <>
+-                                            {/* Col 1: Inputs */}
+-                                            <div className="space-y-6">
+-                                                <div className="space-y-2">
+-                                                    <Label htmlFor="background">{t("plan.detail_background_label")}</Label>
+-                                                    <AutoResizeTextarea 
+-                                                        id="background" 
+-                                                        value={background} 
+-                                                        onChange={(e) => setBackground(e.target.value)} 
+-                                                        placeholder={t("plan.detail_placeholder_background")}
+-                                                    />
+-                                                </div>
+-                                                <div className="space-y-2">
+-                                                    <Label htmlFor="assignment">{t("plan.detail_assignment_label")}</Label>
+-                                                    <AutoResizeTextarea 
+-                                                        id="assignment" 
+-                                                        value={assignment} 
+-                                                        onChange={(e) => setAssignment(e.target.value)} 
+-                                                        placeholder={t("plan.detail_placeholder_assignment")}
+-                                                    />
++                                {(() => {
++                                    const steps = [
++                                        {
++                                            id: "background",
++                                            title: t("plan.detail_background_label"),
++                                            placeholder: t("plan.detail_placeholder_background"),
++                                            value: background,
++                                            onChange: setBackground,
++                                            isCompleted: background.trim() !== "",
++                                        },
++                                        {
++                                            id: "assignment",
++                                            title: t("plan.detail_assignment_label"),
++                                            placeholder: t("plan.detail_placeholder_assignment"),
++                                            value: assignment,
++                                            onChange: setAssignment,
++                                            isCompleted: assignment.trim() !== "",
++                                        },
++                                        {
++                                            id: "move",
++                                            title: t("plan.detail_move_label"),
++                                            placeholder: t("plan.detail_placeholder_move"),
++                                            value: move,
++                                            onChange: setMove,
++                                            isCompleted: move.trim() !== "",
++                                        },
++                                        {
++                                            id: "improvements",
++                                            title: t("plan.detail_improvements_flow"),
++                                            isCompleted: !!beforeImage || afterImages.length > 0,
++                                        },
++                                    ];
++
++                                    const isStepUnlocked = (idx: number) => {
++                                        return idx === 0 || steps.slice(0, idx).every((s) => s.isCompleted);
++                                    };
++
++                                    if (activeStep === 3) {
++                                        return (
++                                            <div className="flex h-full min-h-[320px] flex-col space-y-2">
++                                                <div className="flex items-center justify-between">
++                                                    <span className="text-sm font-semibold text-primary">
++                                                        {steps[3].title}
++                                                    </span>
++                                                    <Button
++                                                        type="button"
++                                                        variant="ghost"
++                                                        size="sm"
++                                                        onClick={() => setActiveStep(2)}
++                                                        className="text-xs text-muted-foreground hover:text-foreground"
++                                                    >
++                                                        {t("plan.detail_back_to_move")}
++                                                    </Button>
+                                                 </div>
+-                                                <div className="space-y-2">
+-                                                    <Label htmlFor="move">{t("plan.detail_move_label")}</Label>
+-                                                    <AutoResizeTextarea 
+-                                                        id="move" 
+-                                                        value={move} 
+-                                                        onChange={(e) => setMove(e.target.value)} 
+-                                                        placeholder={t("plan.detail_placeholder_move")}
++                                                <div className="min-h-[320px] flex-grow flex">
++                                                    <PlanBeforeAfterFlow
++                                                        ref={flowRef}
++                                                        beforeImage={beforeImage}
++                                                        beforeImagePending={beforeImagePending && !beforeImage?.trim()}
++                                                        afterImages={afterImages}
++                                                        onBeforeImageChange={setBeforeImage}
++                                                        onAfterImagesChange={setAfterImages}
++                                                        flowLayout={flowLayout}
++                                                        onFlowLayoutChange={setFlowLayout}
++                                                        className="min-h-[320px] flex-1"
++                                                        projectId={projectId}
++                                                        cardId={planId}
++                                                        commentAuthor={commentAuthor}
++                                                        canDeleteAnyCommentThread={canDeleteAnyCommentThread}
++                                                        background={background}
++                                                        assignment={assignment}
++                                                        move={move}
++                                                        showContextCards={true}
++                                                        onEditStep={(stepIdx) => setActiveStep(stepIdx)}
+                                                     />
+                                                 </div>
+                                             </div>
+-
+-                                            <div className="flex h-full min-h-[320px] flex-col space-y-2 md:col-span-2">
+-                                                <Label>{t("plan.detail_improvements_flow")}</Label>
+-                                                <PlanBeforeAfterFlow
+-                                                    ref={flowRef}
+-                                                    beforeImage={beforeImage}
+-                                                    beforeImagePending={beforeImagePending && !beforeImage?.trim()}
+-                                                    afterImages={afterImages}
+-                                                    onBeforeImageChange={setBeforeImage}
+-                                                    onAfterImagesChange={setAfterImages}
+-                                                    flowLayout={flowLayout}
+-                                                    onFlowLayoutChange={setFlowLayout}
+-                                                    onPendingCommentPositionsChange={setCommentPositionsDirty}
+-                                                    className="min-h-[320px] flex-1"
+-                                                    projectId={projectId}
+-                                                    cardId={planId}
+-                                                    commentAuthor={commentAuthor}
+-                                                    canDeleteAnyCommentThread={canDeleteAnyCommentThread}
+-                                                />
+-                                            </div>
+-                                        </>
+-                                    ) : (
+-                                        (() => {
+-                                            const steps = [
+-                                                {
+-                                                    id: "background",
+-                                                    title: t("plan.detail_background_label"),
+-                                                    placeholder: t("plan.detail_placeholder_background"),
+-                                                    value: background,
+-                                                    onChange: setBackground,
+-                                                    isCompleted: background.trim() !== "",
+-                                                },
+-                                                {
+-                                                    id: "assignment",
+-                                                    title: t("plan.detail_assignment_label"),
+-                                                    placeholder: t("plan.detail_placeholder_assignment"),
+-                                                    value: assignment,
+-                                                    onChange: setAssignment,
+-                                                    isCompleted: assignment.trim() !== "",
+-                                                },
+-                                                {
+-                                                    id: "move",
+-                                                    title: t("plan.detail_move_label"),
+-                                                    placeholder: t("plan.detail_placeholder_move"),
+-                                                    value: move,
+-                                                    onChange: setMove,
+-                                                    isCompleted: move.trim() !== "",
+-                                                },
+-                                                {
+-                                                    id: "improvements",
+-                                                    title: t("plan.detail_improvements_flow"),
+-                                                    isCompleted: !!beforeImage || afterImages.length > 0,
+-                                                },
+-                                            ];
+-
+-                                            const isStepUnlocked = (idx: number) => {
+-                                                return idx === 0 || steps.slice(0, idx).every((s) => s.isCompleted);
+-                                            };
+-
+-                                            return (
+-                                                <div className="space-y-4">
+-                                                    {steps.map((step, idx) => {
+-                                                        const isActive = activeStep === idx;
+-                                                        const isCompleted = step.isCompleted;
+-                                                        const isUnlocked = isStepUnlocked(idx);
+-
+-                                                        return (
+-                                                            <div key={step.id} className="flex gap-4">
+-                                                                {/* Left timeline indicator */}
+-                                                                <div className="flex flex-col items-center">
+-                                                                    <button
+-                                                                        type="button"
+-                                                                        disabled={!isUnlocked}
+-                                                                        onClick={() => setActiveStep(idx)}
+-                                                                        className={cn(
+-                                                                            "flex size-8 items-center justify-center rounded-full border text-xs font-semibold transition-all duration-200",
+-                                                                            isActive
+-                                                                                ? "bg-primary text-primary-foreground border-primary shadow-[0_0_12px_rgba(59,130,246,0.3)] scale-110"
+-                                                                                : isCompleted
+-                                                                                  ? "bg-primary/10 text-primary border-primary/30 hover:bg-primary/20"
+-                                                                                  : "bg-muted text-muted-foreground border-muted-foreground/20",
+-                                                                            !isUnlocked && "cursor-not-allowed opacity-50"
+-                                                                        )}
+-                                                                    >
+-                                                                        {isCompleted && !isActive ? (
+-                                                                            <Check className="size-4" />
+-                                                                        ) : (
+-                                                                            idx + 1
+-                                                                        )}
+-                                                                    </button>
+-                                                                    {idx < steps.length - 1 && (
+-                                                                        <div
+-                                                                            className={cn(
+-                                                                                "w-0.5 grow my-2 min-h-[20px] transition-colors duration-200",
+-                                                                                isCompleted ? "bg-primary/30" : "bg-border"
+-                                                                            )}
+-                                                                        />
++                                        );
++                                    }
++
++                                    return (
++                                        <div className="space-y-4">
++                                            {steps.map((step, idx) => {
++                                                const isActive = activeStep === idx;
++                                                const isCompleted = step.isCompleted;
++                                                const isUnlocked = isStepUnlocked(idx);
++
++                                                return (
++                                                    <div key={step.id} className="flex gap-4">
++                                                        {/* Left timeline indicator */}
++                                                        <div className="flex flex-col items-center">
++                                                            <button
++                                                                type="button"
++                                                                disabled={!isUnlocked}
++                                                                onClick={() => setActiveStep(idx)}
++                                                                className={cn(
++                                                                    "flex size-8 items-center justify-center rounded-full border text-xs font-semibold transition-all duration-200",
++                                                                    isActive
++                                                                        ? "bg-primary text-primary-foreground border-primary shadow-[0_0_12px_rgba(59,130,246,0.3)] scale-110"
++                                                                        : isCompleted
++                                                                          ? "bg-primary/10 text-primary border-primary/30 hover:bg-primary/20"
++                                                                          : "bg-muted text-muted-foreground border-muted-foreground/20",
++                                                                    !isUnlocked && "cursor-not-allowed opacity-50"
++                                                                )}
++                                                            >
++                                                                {isCompleted && !isActive ? (
++                                                                    <Check className="size-4" />
++                                                                ) : (
++                                                                    idx + 1
++                                                                )}
++                                                            </button>
++                                                            {idx < steps.length - 1 && (
++                                                                <div
++                                                                    className={cn(
++                                                                        "w-0.5 grow my-2 min-h-[20px] transition-colors duration-200",
++                                                                        isCompleted ? "bg-primary/30" : "bg-border"
++                                                                    )}
++                                                                />
++                                                            )}
++                                                        </div>
++
++                                                        {/* Right card content */}
++                                                        <div className="flex-1 pb-6">
++                                                            <div
++                                                                className={cn(
++                                                                    "rounded-xl border bg-card p-4 transition-all duration-200",
++                                                                    isActive
++                                                                        ? "border-primary/50 shadow-md ring-2 ring-primary/5 bg-card"
++                                                                        : isUnlocked
++                                                                          ? "hover:border-muted-foreground/30 cursor-pointer bg-card/60"
++                                                                          : "opacity-60 bg-muted/10 cursor-not-allowed"
++                                                                )}
++                                                                onClick={() => isUnlocked && !isActive && setActiveStep(idx)}
++                                                            >
++                                                                {/* Header */}
++                                                                <div className="flex items-center justify-between">
++                                                                    <span className={cn(
++                                                                        "text-sm font-semibold transition-colors",
++                                                                        isActive ? "text-primary" : "text-foreground/80"
++                                                                    )}>
++                                                                        {step.title}
++                                                                    </span>
++                                                                    {isCompleted && !isActive && (
++                                                                        <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
++                                                                            <Check className="size-3" /> {t("plan.detail_step_completed")}
++                                                                        </span>
+                                                                     )}
+                                                                 </div>
+ 
+-                                                                {/* Right card content */}
+-                                                                <div className="flex-1 pb-6">
+-                                                                    <div
+-                                                                        className={cn(
+-                                                                            "rounded-xl border bg-card p-4 transition-all duration-200",
+-                                                                            isActive
+-                                                                                ? "border-primary/50 shadow-md ring-2 ring-primary/5 bg-card"
+-                                                                                : isUnlocked
+-                                                                                  ? "hover:border-muted-foreground/30 cursor-pointer bg-card/60"
+-                                                                                  : "opacity-60 bg-muted/10 cursor-not-allowed"
+-                                                                        )}
+-                                                                        onClick={() => isUnlocked && !isActive && setActiveStep(idx)}
+-                                                                    >
+-                                                                        {/* Header */}
+-                                                                        <div className="flex items-center justify-between">
+-                                                                            <span className={cn(
+-                                                                                "text-sm font-semibold transition-colors",
+-                                                                                isActive ? "text-primary" : "text-foreground/80"
+-                                                                            )}>
+-                                                                                {step.title}
+-                                                                            </span>
+-                                                                            {isCompleted && !isActive && (
+-                                                                                <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+-                                                                                    <Check className="size-3" /> Completed
+-                                                                                </span>
+-                                                                            )}
+-                                                                        </div>
+-
+-                                                                        {/* Content */}
+-                                                                        {isActive ? (
+-                                                                            <div className="mt-3 space-y-4" onClick={(e) => e.stopPropagation()}>
+-                                                                                {step.id !== "improvements" ? (
+-                                                                                    <>
+-                                                                                        <AutoResizeTextarea
+-                                                                                            id={`${step.id}-stepper`}
+-                                                                                            value={step.value}
+-                                                                                            onChange={(e) => step.onChange?.(e.target.value)}
+-                                                                                            placeholder={step.placeholder}
+-                                                                                            className="min-h-[120px] focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
+-                                                                                            autoFocus
+-                                                                                        />
+-                                                                                        {idx < steps.length - 1 && (
+-                                                                                            <div className="flex justify-end">
+-                                                                                                <Button
+-                                                                                                    type="button"
+-                                                                                                    size="sm"
+-                                                                                                    onClick={() => setActiveStep(idx + 1)}
+-                                                                                                    className="gap-1.5"
+-                                                                                                >
+-                                                                                                    Continue
+-                                                                                                </Button>
+-                                                                                            </div>
+-                                                                                        )}
+-                                                                                    </>
+-                                                                                ) : (
+-                                                                                    <div className="min-h-[320px]">
+-                                                                                        <PlanBeforeAfterFlow
+-                                                                                            ref={flowRef}
+-                                                                                            beforeImage={beforeImage}
+-                                                                                            beforeImagePending={beforeImagePending && !beforeImage?.trim()}
+-                                                                                            afterImages={afterImages}
+-                                                                                            onBeforeImageChange={setBeforeImage}
+-                                                                                            onAfterImagesChange={setAfterImages}
+-                                                                                            flowLayout={flowLayout}
+-                                                                                            onFlowLayoutChange={setFlowLayout}
+-                                                                                            onPendingCommentPositionsChange={setCommentPositionsDirty}
+-                                                                                            className="min-h-[320px] flex-1"
+-                                                                                            projectId={projectId}
+-                                                                                            cardId={planId}
+-                                                                                            commentAuthor={commentAuthor}
+-                                                                                            canDeleteAnyCommentThread={canDeleteAnyCommentThread}
+-                                                                                        />
++                                                                {/* Content */}
++                                                                {isActive ? (
++                                                                    <div className="mt-3 space-y-4" onClick={(e) => e.stopPropagation()}>
++                                                                        {step.id !== "improvements" ? (
++                                                                            <>
++                                                                                <AutoResizeTextarea
++                                                                                    id={`${step.id}-stepper`}
++                                                                                    value={step.value}
++                                                                                    onChange={(e) => step.onChange?.(e.target.value)}
++                                                                                    placeholder={step.placeholder}
++                                                                                    className="min-h-[120px] focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
++                                                                                    autoFocus
++                                                                                />
++                                                                                {idx < steps.length - 1 && (
++                                                                                    <div className="flex justify-end">
++                                                                                        <Button
++                                                                                            type="button"
++                                                                                            size="sm"
++                                                                                            onClick={() => setActiveStep(idx + 1)}
++                                                                                            className="gap-1.5"
++                                                                                        >
++                                                                                            {t("plan.detail_step_continue")}
++                                                                                        </Button>
+                                                                                     </div>
+                                                                                 )}
+-                                                                            </div>
++                                                                            </>
+                                                                         ) : (
+-                                                                            /* Collapsed (Preview Mode) */
+-                                                                            isUnlocked && step.id !== "improvements" && (
+-                                                                                <div className="mt-2 text-sm text-muted-foreground line-clamp-3 whitespace-pre-wrap leading-relaxed">
+-                                                                                    {step.value?.trim() || <span className="italic text-muted-foreground/30">No details provided. Click to write.</span>}
+-                                                                                </div>
+-                                                                            )
++                                                                            <div className="min-h-[320px]">
++                                                                                <PlanBeforeAfterFlow
++                                                                                    ref={flowRef}
++                                                                                    beforeImage={beforeImage}
++                                                                                    beforeImagePending={beforeImagePending && !beforeImage?.trim()}
++                                                                                    afterImages={afterImages}
++                                                                                    onBeforeImageChange={setBeforeImage}
++                                                                                    onAfterImagesChange={setAfterImages}
++                                                                                    flowLayout={flowLayout}
++                                                                                    onFlowLayoutChange={setFlowLayout}
++                                                                                    onPendingCommentPositionsChange={setCommentPositionsDirty}
++                                                                                    className="min-h-[320px] flex-1"
++                                                                                    projectId={projectId}
++                                                                                    cardId={planId}
++                                                                                    commentAuthor={commentAuthor}
++                                                                                    canDeleteAnyCommentThread={canDeleteAnyCommentThread}
++                                                                                />
++                                                                            </div>
+                                                                         )}
+-
+-                                                                        {/* Collapsed Step 4 Preview */}
+-                                                                        {!isActive && step.id === "improvements" && isUnlocked && (
+-                                                                            <div className="mt-2 flex items-center gap-2">
+-                                                                                {beforeImage || afterImages.length > 0 ? (
+-                                                                                    <div className="flex gap-2 items-center overflow-x-auto py-1">
+-                                                                                        {beforeImage && (
+-                                                                                            <div className="relative size-12 rounded border overflow-hidden bg-muted flex-shrink-0">
+-                                                                                                {/* eslint-disable-next-line @next/next/no-img-element */}
+-                                                                                                <img src={beforeImage} alt="Before" className="size-full object-cover" />
+-                                                                                                <span className="absolute bottom-0 inset-x-0 bg-black/60 text-[8px] text-white text-center font-medium">Before</span>
+-                                                                                            </div>
+-                                                                                        )}
+-                                                                                        {afterImages.map((img, i) => (
+-                                                                                            <div key={i} className="relative size-12 rounded border overflow-hidden bg-muted flex-shrink-0">
+-                                                                                                {/* eslint-disable-next-line @next/next/no-img-element */}
+-                                                                                                <img src={img} alt={`After ${i+1}`} className="size-full object-cover" />
+-                                                                                                <span className="absolute bottom-0 inset-x-0 bg-black/60 text-[8px] text-white text-center font-medium">After {i+1}</span>
+-                                                                                            </div>
+-                                                                                        ))}
++                                                                    </div>
++                                                                ) : (
++                                                                    /* Collapsed (Preview Mode) */
++                                                                    isUnlocked && step.id !== "improvements" && (
++                                                                        <div className="mt-2 text-sm text-muted-foreground line-clamp-3 whitespace-pre-wrap leading-relaxed">
++                                                                            {step.value?.trim() || <span className="italic text-muted-foreground/30">{t("plan.detail_no_details_placeholder")}</span>}
++                                                                        </div>
++                                                                    )
++                                                                )}
++
++                                                                {/* Collapsed Step 4 Preview */}
++                                                                {!isActive && step.id === "improvements" && isUnlocked && (
++                                                                    <div className="mt-2 flex items-center gap-2">
++                                                                        {beforeImage || afterImages.length > 0 ? (
++                                                                            <div className="flex gap-2 items-center overflow-x-auto py-1">
++                                                                                {beforeImage && (
++                                                                                    <div className="relative size-12 rounded border overflow-hidden bg-muted flex-shrink-0">
++                                                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
++                                                                                        <img src={beforeImage} alt="Before" className="size-full object-cover" />
++                                                                                        <span className="absolute bottom-0 inset-x-0 bg-black/60 text-[8px] text-white text-center font-medium">{t("plan.before")}</span>
+                                                                                     </div>
+-                                                                                ) : (
+-                                                                                    <span className="text-sm italic text-muted-foreground/30">No images uploaded yet. Click to manage images.</span>
+                                                                                 )}
++                                                                                {afterImages.map((img, i) => (
++                                                                                    <div key={i} className="relative size-12 rounded border overflow-hidden bg-muted flex-shrink-0">
++                                                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
++                                                                                        <img src={img} alt={`After ${i+1}`} className="size-full object-cover" />
++                                                                                        <span className="absolute bottom-0 inset-x-0 bg-black/60 text-[8px] text-white text-center font-medium">{t("plan.after")} {i + 1}</span>
++                                                                                    </div>
++                                                                                ))}
+                                                                             </div>
++                                                                        ) : (
++                                                                            <span className="text-sm italic text-muted-foreground/30">{t("plan.detail_no_images_placeholder")}</span>
+                                                                         )}
+                                                                     </div>
+-                                                                </div>
++                                                                )}
+                                                             </div>
+-                                                        );
+-                                                    })}
+-                                                </div>
+-                                            );
+-                                        })()
+-                                    )}
+-                                </div>
++                                                        </div>
++                                                    </div>
++                                                );
++                                            })}
++                                        </div>
++                                    );
++                                })()}
++                            </div>
+                             </div>
+ 
+                            {/* Meta Section */}

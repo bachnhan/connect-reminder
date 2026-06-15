@@ -1,0 +1,25 @@
+---
+description: Pre-commit checklist — follow before each commit
+alwaysApply: true
+---
+
+# Pre-commit rule
+
+Before committing, ensure (same order as **`docs/development/pre-commit-checklist.md`** § *When you ask to “run pre-commit check”* — **clean code comes immediately after the build gate**, not after optional QA/Terraform):
+
+1. **Build gate** — Run **`pnpm run knip`** (root `knip.json`) and **`pnpm run knip:functions`** (`functions/` workspace). Then run **`pnpm run precommit`** (lint + Next build + `build:logger` + **`pnpm --dir functions run verify:cms-templates-shim`** + Functions build).
+2. **Clean code** — On the diff: no dead code, stray `console.log`s (unless intentional); Knip + lint catch part of this; re-read changed files for logic-level issues.
+3. **Docs** — If behavior/APIs changed, update `docs/` and misleading comments (see checklist *When to update docs*).
+4. **i18n** — New UI strings use `useTranslation`/`t()` and keys in `locales/*.json`; no new hardcoded copy.
+5. **Constants** — Shared config/env in `lib/constants.ts`; client uses `NEXT_PUBLIC_*`; no new magic numbers/literals that belong there.
+6. **Security** — No secrets in client; auth/tenant checks where needed; validate inputs; assume Firestore/Cloud Functions enforce permissions.
+7. **Cloud Functions / auth** — New or changed callables: use CORS_OPTS (public IAM + CORS), enforce Firebase Auth in handler (require*), add service name to `functions/scripts/cloud-run-services.txt`. **Triggers** (`onDocumentWritten`, etc.): must be exported from `functions/src/index.ts`; `functions` build runs **`verify-function-index-wiring`** so missing wiring fails CI/precommit. See `docs/infrastructure/cloud-functions-conventions.md`.
+8. **Entity schema** — When changing entity/document schema (Firestore, API types, pattern or folder fields): update **seeding** (`scripts/seed-data.ts`, `scripts/seed.ts`) and **docs** (`docs/` e.g. database-schema, firestore-collections, seeding-plan) so seed data and documentation match the new shape.
+9. **Review** — Diff is correct, no unintended side effects, clear naming, no unnecessary duplication. Briefly summarize diff risk for the final human review.
+10. **Terraform** — If `infra/**` or `.tflint.hcl` changed: run `pnpm run terraform:check` (or `precommit:with-terraform`) when Terraform/tflint are installed; CI runs `.github/workflows/terraform.yml` on those paths.
+11. **QA / Smoke Test (Skyvern)** — (Optional but recommended) If Skyvern is setup (`pnpm run qa:setup`), run **`pnpm run qa:test:smoke`** to confirm browser/auth flow. Fix failures before final commit.
+
+If the user asks to **run pre-commit check**, use the **pre-commit-check skill** ([`.agents/skills/pre-commit-check/SKILL.md`](../skills/pre-commit-check/SKILL.md)) if available; otherwise follow **§ “When you ask to run pre-commit check”** in `docs/development/pre-commit-checklist.md`: run **`pnpm run knip`**, **`pnpm run knip:functions`**, then **`pnpm run precommit`**, **and** walk the manual steps (docs, i18n, callables, schema)—not lint-only.
+
+Full runnable commands + manual checks: `docs/development/pre-commit-checklist.md`.  
+Ref: `docs/infrastructure/cloud-functions-conventions.md`.

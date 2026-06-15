@@ -1,0 +1,126 @@
+# Connect Reminder - Full Documentation Wiki
+
+> This is a consolidated reference document designed for Large Language Models (LLMs) and AI coding assistants. It covers the full technical specification, directory structure, coding conventions, persistence schema, agent guidelines, and verification checklists for the Connect Reminder iOS project.
+
+---
+
+## Table of Contents
+1. Project Overview & Setup
+2. AI Agent Standards & Personas
+3. Architecture & State Schema
+4. UI, Styling & Glassmorphism Conventions
+5. Pre-Commit Verification Checklist
+
+---
+
+## 1. Project Overview & Setup
+
+### Description
+**Connect Reminder (Nhắc Nhở Kết Nối)** is a native iOS mobile application built with SwiftUI (iOS 17+). It functions as a personal contact manager that reminds users to stay in touch with friends, family, and associates. The app features a premium **Glassmorphism** aesthetic, offline-first local state storage via `UserDefaults`, and programmatic wave sound synthesis.
+
+### Directory Structure
+```
+connect-reminder/
+├── .agents/                 # Agent skills, workflows, commands, and rules
+├── docs/                    # Detailed technical documentation
+│   ├── schema/              # State and persistence schemas
+│   └── development/         # Code conventions and verification guidelines
+├── project.yml              # XcodeGen project specification file
+├── ConnectReminder/         # Native iOS application source code
+│   ├── ConnectReminderApp.swift # Application entry point
+│   ├── Models.swift         # Data structures and Enums
+│   ├── AppState.swift       # Global Business logic and state manager
+│   ├── SoundManager.swift   # Direct PCM audio synthesizer
+│   ├── ContentView.swift    # View router (Onboarding vs Main Dashboard)
+│   └── Views/               # SwiftUI views
+│       ├── OnboardingView.swift   # Setup view
+│       ├── MainDashboardView.swift# Root tab coordinator
+│       ├── ProfileView.swift      # User profile
+│       └── SettingsView.swift     # Options and reset config
+```
+
+### Local Development Commands
+1. **Generate Xcode Project**:
+   ```bash
+   xcodegen generate
+   ```
+2. **Build Application on Simulator**:
+   ```bash
+   xcodebuild -project ConnectReminder.xcodeproj -scheme ConnectReminder -sdk iphonesimulator build
+   ```
+
+---
+
+## 2. AI Agent Standards & Personas
+
+AI Coding Assistants working on this codebase must adhere to the standards outlined below:
+
+### Role Personas
+- **Developer**: Focuses on Swift, SwiftUI, local testing, and build cleanliness.
+- **BA**: Outlines features, scopes PRDs, and details acceptance criteria.
+- **Designer**: Inspects Glassmorphism visuals, layout responsiveness, and asset alignment.
+- **QA/Tester**: Validates scenarios, smoke-tests simulator builds, and verifies persistence.
+- **Security**: Hardens user input verification, bounds validation, and secure storage rules.
+
+### Problem Categorization (Merge Gates)
+- **Blockers (Must fix immediately)**: Compile errors, app crashes, logic defects, broken layout, incorrect state encoding.
+- **Deferred (Add to TODO.md)**: Polish items, non-urgent performance tweaks, minor visual enhancements.
+
+---
+
+## 3. Architecture & State Schema
+
+### Data Store Lifecycle (`AppState.swift`)
+- All persistence goes through `UserDefaults.standard` under the key `"ConnectReminderState"`.
+- AppState uses Swift's native `@Observable` macro to track fields.
+- Modifying state calls `saveState()`, which encodes a `PersistedState` struct into JSON binary data.
+- Initializing the app (`init()`) triggers `loadState()` to decode and restore the state.
+
+### Key AppState Operations
+- `selectUser(name)`: Clears state, starts onboarding parameters.
+- `addContact(...)`: Adds a new contact reminder to the list.
+- `resetApp()`: Wipes `UserDefaults`, clears history, redirects user to onboarding view.
+
+### Validation & Hardening Rules
+- **String Length Limits**: Input text fields are limited using `.onChange` observers to prevent layout breaking and memory bloat (User Name: max 20 chars).
+- **Integer Overflow Prevention**: All numerical conversions check bounds before casting to prevent arithmetic overflow crashes in Swift.
+
+---
+
+## 4. UI, Styling & Glassmorphism Conventions
+
+### Glassmorphism Card Formula
+SwiftUI cards are styled using semi-transparent white fills and thin, reflective borders over dark backgrounds:
+```swift
+VStack {
+    // Card contents
+}
+.padding(20)
+.background(
+    RoundedRectangle(cornerRadius: 24)
+        .fill(Color.white.opacity(0.02)) // Glass overlay
+        .overlay(
+            RoundedRectangle(cornerRadius: 24)
+                .stroke(Color.white.opacity(0.05), lineWidth: 1) // Reflection rim
+        )
+)
+```
+
+---
+
+## 5. Pre-Commit Verification Checklist
+
+An updated and detailed pre-commit checklist must be verified:
+
+1. **XcodeGen Synced**:
+   ```bash
+   xcodegen generate
+   ```
+2. **xcodebuild Build Successful**:
+   ```bash
+   xcodebuild -project ConnectReminder.xcodeproj -scheme ConnectReminder -sdk iphonesimulator -quiet build
+   ```
+3. **Clean Code Verification**:
+   - Strip temporary debug `print` statements.
+   - Verify correct frameworks are imported.
+   - Ensure new properties are mapped to `PersistedState` and handled properly in `loadState()`.

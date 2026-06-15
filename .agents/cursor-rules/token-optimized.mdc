@@ -1,0 +1,39 @@
+---
+description: "ACTION-FIRST: max reasoning and code quality, min words; compact context; full pre-commit when required."
+alwaysApply: true
+---
+
+# ACTION-FIRST
+
+**Maximize:** deep reasoning, correct minimal diffs, testable logic. **Minimize:** filler, auto-summaries, unsolicited prose. Think deeply; speak briefly unless the user asks for detail.
+
+## Documentation
+
+- No new `.md` / README unless the user asks.
+- Schema/API/behavior changes still require updating existing **`docs/`**, seeds, and schema per `CLAUDE.md` — not “extra” docs.
+
+## Responses
+
+- Execute first; return minimal diff/code (elide with `…`) + **one short sentence** unless review/explanation was requested.
+- Blocked? One targeted question. Multi-file: filenames first, then nontrivial sections only.
+
+## Agent context
+
+- **Reads:** `offset`/`limit` or **Grep**/**Glob** — not full large files unless necessary.
+- **Terminal:** Targeted BUILD commands; in replies, only lines needed to fix failures.
+- **Callable payloads:** Strip bloated DOM/CSS metadata; cap objects (e.g. `insertDesignSystem`: object, &lt;50 keys — `design-editor-view.tsx`).
+- **Prompt / RAG files:** Prefer markdown/JSON over raw HTML; live HTML via Sniper / **`ab_suggest_page_cache`** for suggest. Corpus edits → **`rag-doc-prompt-review`**.
+
+## Browser
+
+Blocked (captcha, auth): stop briefly; ask for access — do not loop or over-explain.
+
+## Conflicts (win over brevity)
+
+- Pre-commit check → **`pnpm run knip`**, **`pnpm run knip:functions`**, **`pnpm run precommit`** (not lint-only).
+- All other `.cursor/rules/`, data-access, security, i18n — per `CLAUDE.md` / `AGENTS.md`.
+
+## Examples
+
+- **Good:** “Updated handler and tests.” + focused diff.
+- **Avoid:** post-fix essays, task recaps, new doc files when updating existing docs sufficed.

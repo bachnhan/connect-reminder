@@ -1,0 +1,34 @@
+# Connect Reminder (Nhắc Nhở Kết Nối)
+
+> Connect Reminder is a native iOS personal contact reminder application built with SwiftUI, designed to help users maintain regular connections with friends, family, and professional contacts.
+
+This repository contains the complete Swift/SwiftUI implementation of the iOS app, including state management, programmatic audio synthesis, local persistence, and agent development guidelines.
+
+## Codebase Map
+
+- [README.md](file:///Users/cation/connect-reminder/README.md): Project overview, requirements, local environment setup, build commands, and folder structure.
+- [AGENTS.md](file:///Users/cation/connect-reminder/AGENTS.md): Standards, workflows, personas, merge gates, and instructions for AI agents working on this project.
+- [project.yml](file:///Users/cation/connect-reminder/project.yml): XcodeGen configuration file defining app targets, schemes, deployment target, and code folders.
+
+## Architecture & State
+
+- [AppState.swift](file:///Users/cation/connect-reminder/ConnectReminder/AppState.swift): Core `@Observable` state store that manages contact list, reminder triggers, preference configurations, and persistence triggers.
+- [Models.swift](file:///Users/cation/connect-reminder/ConnectReminder/Models.swift): Data structures and domain models.
+- [state-schema.md](file:///Users/cation/connect-reminder/docs/schema/state-schema.md): Documentation on data schemas, persistence keys, local storage via `UserDefaults`, and business logic workflows.
+
+## Features & UI Mechanics
+
+- [conventions.md](file:///Users/cation/connect-reminder/docs/development/conventions.md): Code conventions, UI styling guidelines (Glassmorphism), and asset requirements.
+- [SoundManager.swift](file:///Users/cation/connect-reminder/ConnectReminder/SoundManager.swift): Dynamic, zero-dependency wav audio synthesizer producing real-time sound effects (clicks, success chiming).
+
+## Views & Interfaces
+
+- [ContentView.swift](file:///Users/cation/connect-reminder/ConnectReminder/ContentView.swift): Entry point determining whether to display onboarding or the main dashboard.
+- [OnboardingView.swift](file:///Users/cation/connect-reminder/ConnectReminder/Views/OnboardingView.swift): Initial onboarding form.
+- [MainDashboardView.swift](file:///Users/cation/connect-reminder/ConnectReminder/Views/MainDashboardView.swift): Main tab-bar shell coordinating dashboard views.
+- [ProfileView.swift](file:///Users/cation/connect-reminder/ConnectReminder/Views/ProfileView.swift): User profile and settings overview.
+- [SettingsView.swift](file:///Users/cation/connect-reminder/ConnectReminder/Views/SettingsView.swift): Configuration screen with data management and reset options.
+
+## Verification & Testing
+
+- [pre-commit-checklist.md](file:///Users/cation/connect-reminder/docs/development/pre-commit-checklist.md): Procedural steps for building, formatting, and verifying code quality before committing changes.
