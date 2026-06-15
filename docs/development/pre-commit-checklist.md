@@ -22,11 +22,11 @@ Before making a commit, compile the app via terminal commands to check Swift syn
    ```
    *Requirement:* Command must succeed with exit code `0` (no syntax errors, link errors, or missing assets).
 
-3. **Run Automated UI Tests (if applicable):**
+3. **Run Automated Unit & UI Tests:**
    ```bash
    xcodebuild -project ConnectReminder.xcodeproj -scheme ConnectReminder -sdk iphonesimulator -destination "platform=iOS Simulator,name=iPhone 17 Pro" test
    ```
-   *Requirement:* The test suite must complete with 100% success without crash (`** TEST SUCCEEDED **`).
+   *Requirement:* The entire unit and UI test suite must complete with 100% success (`** TEST SUCCEEDED **`).
 
 ---
 
@@ -55,10 +55,12 @@ Boot the iPhone Simulator and verify the following user stories:
    - Confirm onboarding is bypassed and contact list shows previous data.
 
 4. **Data Reset (Reset App):**
-   - Go to Settings, tap "Bắt đầu lại hành trình ⚠️".
+   - Go to Settings, tap "Reset Journey ⚠️".
    - Confirm data is wiped and user is routed back to the onboarding form.
 
 ---
 
 ### Step 4: Documentation Synchronization
 - If any property in the store schema changes or functions are added/renamed, ensure [docs/schema/state-schema.md](file:///Users/cation/connect-reminder/docs/schema/state-schema.md) is updated.
+- If any UI designs or tokens are updated, verify [docs/features/design-system.md](file:///Users/cation/connect-reminder/docs/features/design-system.md) is updated.
+

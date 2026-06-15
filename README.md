@@ -41,9 +41,17 @@ xcodebuild -project ConnectReminder.xcodeproj -scheme ConnectReminder -sdk iphon
 *   `ConnectReminder/`: Mã nguồn chính của ứng dụng Swift/SwiftUI.
     *   `ConnectReminderApp.swift`: Điểm khởi chạy chính (App Entry Point).
     *   `AppState.swift`: Lớp quản lý trạng thái tập trung (`@Observable` AppState) hỗ trợ tự động lưu/khôi phục từ `UserDefaults`.
-    *   `Models.swift`: Định nghĩa các kiểu dữ liệu và Struct nghiệp vụ.
+    *   `Models.swift`: Định nghĩa các kiểu dữ liệu, Enums, và logic decay trạng thái.
+    *   `NotificationManager.swift`: Lớp quản lý thông báo đẩy cục bộ (Local Push Notifications).
     *   `SoundManager.swift`: Bộ tổng hợp âm thanh PCM wav trực tiếp trong bộ nhớ.
-    *   `Views/`: Các View SwiftUI cấu thành giao diện.
+    *   `Views/`: Thư mục chứa các View SwiftUI cấu thành giao diện:
+        *   `OnboardingView.swift`: Màn hình thiết lập ban đầu.
+        *   `MainDashboardView.swift`: Giao diện dashboard hợp nhất một màn hình.
+        *   `AddConnectionView.swift`: Form thêm mới liên lạc.
+        *   `ContactDetailView.swift`: Màn hình chi tiết, lịch sử tương tác và chỉnh sửa liên lạc.
+        *   `ProfileView.swift`: Thẻ thông tin cá nhân.
+        *   `SettingsView.swift`: Cấu hình âm thanh và xóa dữ liệu.
+*   `ConnectReminderTests/`: Bộ kiểm thử đơn vị (Unit Tests) sử dụng framework Swift Testing.
 *   `ConnectReminderUITests/`: Bộ kiểm thử giao diện tự động.
 *   `.agents/`: Các skills, commands và workflow dành cho AI Coding Assistants.
 *   `docs/`: Tài liệu đặc tả kỹ thuật, schema dữ liệu và quy chuẩn code.

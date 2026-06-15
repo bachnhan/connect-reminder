@@ -18,29 +18,32 @@ We utilize SwiftUI's spring physics and EaseInOut animations to model interactiv
 The application aims for a premium and vivid dark aesthetic, creating a modern and high-end feel.
 
 ### Background Theme:
-- **Elegant Dark Theme:** Soft gradients blending deep mystical blues and blacks to elevate the Glassmorphism cards.
-  - Primary Background: `LinearGradient(colors: [Color(red: 0.05, green: 0.05, blue: 0.15), Color(red: 0.02, green: 0.02, blue: 0.05)], startPoint: .topLeading, endPoint: .bottomTrailing)`.
+- **Celestial Dark Theme:** Deep space gradients blending dark midnight blues and blacks to elevate the Glassmorphism cards.
+  - Primary Background: `LinearGradient(colors: [Color(red: 0.04, green: 0.06, blue: 0.12), Color(red: 0.02, green: 0.02, blue: 0.04)], startPoint: .topLeading, endPoint: .bottomTrailing)`.
 
 ### iOS Glassmorphism Formula:
-Use thin semi-transparent white overlays on top of the dark backgrounds, combined with rounded corners:
+Use thin semi-transparent white overlays on top of the dark backgrounds, combined with rounded corners and thin borders:
 ```swift
 VStack {
     // Card contents
 }
 .padding(20)
 .background(
-    RoundedRectangle(cornerRadius: 24)
+    RoundedRectangle(cornerRadius: 18)
         .fill(Color.white.opacity(0.02)) // Thin glass overlay
+        .background(.ultraThinMaterial)
         .overlay(
-            RoundedRectangle(cornerRadius: 24)
-                .stroke(Color.white.opacity(0.05), lineWidth: 1) // Reflection border
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(Color.white.opacity(0.08), lineWidth: 1) // Reflection border
         )
 )
 ```
 
-### Brand Color:
-A gradient transitioning from blue to purple is used for primary accents:
-- Brand Gradient: `LinearGradient(colors: [.blue, .purple], startPoint: .leading, endPoint: .trailing)`.
+### Brand Accent Colors:
+- **Aurora Teal:** `Color(red: 0.05, green: 0.58, blue: 0.53)` (`#0D9488`).
+- **Star Amber:** `Color(red: 0.96, green: 0.62, blue: 0.04)` (`#F59E0B`).
+- **Stardust Indigo:** `Color(red: 0.39, green: 0.4, blue: 0.95)` (`#6366F1`).
+- **Active Gradient:** Transitioning from Teal to Amber: `LinearGradient(colors: [teal, amber], startPoint: .leading, endPoint: .trailing)`.
 
 ---
 
@@ -58,8 +61,8 @@ All assets and static icons must be managed centrally within the Xcode Asset Cat
 Ensure the layout adapts cleanly to all iPhone sizes from mini to Pro Max:
 
 - **Safe Area:** Always use `.ignoresSafeArea()` for main background colors, while keeping content within the Safe Area to prevent dynamic island or home bar overlap.
-- **Tap Targets:** Interactive buttons must have a minimum height of **44pt** and adequate padding to ensure comfortable finger taps.
-- **Keyboard Handling:** Apply correct keyboard layouts (e.g., `.keyboardType(.numberPad)` for reminder intervals) and dismiss the keyboard when tapping outside or saving.
+- **Tap Targets:** Interactive buttons must have a minimum size of **44x44pt** (e.g. via `.frame(width: 44, height: 44)`) and adequate padding to ensure comfortable finger taps.
+- **Keyboard Handling:** Apply correct keyboard layouts (e.g., `.keyboardType(.phonePad)` for phone numbers) and dismiss the keyboard when tapping outside or saving.
 
 ---
 
@@ -71,6 +74,7 @@ To keep the project organized and compatible with XcodeGen auto-generation:
    - **`ConnectReminder/`**: Primary application targets.
    - **`ConnectReminder/Views/`**: All SwiftUI View files. Separate complex sheets or subviews into their own files.
    - **`ConnectReminder/Assets.xcassets/`**: Central asset catalog.
+   - **`ConnectReminderTests/`**: Swift Testing unit tests target.
 2. **File Naming Rules:**
    - SwiftUI View files must end with the suffix `View.swift` (e.g., `OnboardingView.swift`, `MainDashboardView.swift`).
    - The central state file is `AppState.swift`.
@@ -85,14 +89,15 @@ To keep the project organized and compatible with XcodeGen auto-generation:
 
 1. **Explicit State Management:**
    - Use `@State` for transient, view-local properties (e.g., sheet visibility, keyboard state).
-   - Use `@Observable AppState` as the global source of truth, injected via `@Environment` or initialized at the root view.
+   - Use `@Observable AppState` as the global source of truth, isolated to `@MainActor` to prevent concurrency issues.
    - Use `@Bindable` when creating two-way bindings to properties on `@Observable` instances.
 2. **Value vs Reference Types:**
    - Always model data records with immutable `struct` conforming to `Codable` (e.g., `Contact`).
    - Use `@Observable` classes for business logic, mutations, and store management.
 3. **Swift Concurrency:**
-   - Favor `async/await` and `Task` over traditional closure-based callbacks or legacy `DispatchQueue.main.async`.
-   - Methods that modify the UI must be annotated with `@MainActor`.
+   - Favor `async/await` and `Task` over traditional closure-based callbacks.
+   - Classes and methods that modify UI properties (like `AppState`) must be annotated with `@MainActor`.
+   - Unit test suites that initialize or access `@MainActor` state must themselves be annotated with `@MainActor`.
 4. **Language Standards:**
    - Classes, variables, comments, and Git commits must be written in **English**.
    - User-facing UI strings (Labels, Placeholders, Alerts) are localized in English.
@@ -118,3 +123,4 @@ To maintain a clean, luxurious interface, the project adheres to the "Minimalist
 
 1. **No static instructional text:** Avoid text instructions on the main screen (e.g., "Tap here to..."). User navigation should be intuitive.
 2. **Icon-first UI:** Prioritize recognizable SF Symbols or Emojis. Use small font sizes (8-10pt) and high opacity (0.6) for secondary labels placed directly below icons.
+

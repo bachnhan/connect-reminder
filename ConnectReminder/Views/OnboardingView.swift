@@ -7,57 +7,61 @@ struct OnboardingView: View {
     
     var body: some View {
         ZStack {
-            // Dark elegant background
+            // Celestial dark space background
             LinearGradient(
-                colors: [Color(red: 0.05, green: 0.05, blue: 0.15), Color(red: 0.02, green: 0.02, blue: 0.05)],
+                colors: [Color(red: 0.04, green: 0.06, blue: 0.12), Color(red: 0.02, green: 0.02, blue: 0.04)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
             .ignoresSafeArea()
             
-            // Blur decoration
+            // Glowing nebula decoration
             Circle()
-                .fill(Color.blue.opacity(0.15))
-                .frame(width: 300, height: 300)
-                .blur(radius: 80)
-                .offset(x: -100, y: -150)
+                .fill(Color(red: 0.05, green: 0.58, blue: 0.53).opacity(0.12)) // Aurora Teal glow
+                .frame(width: 320, height: 320)
+                .blur(radius: 70)
+                .offset(x: -80, y: -180)
             
-            VStack(spacing: 24) {
-                // Title Section
-                VStack(spacing: 8) {
-                    Text("Connect Reminder 🔔")
-                        .font(.system(size: 32, weight: .heavy, design: .rounded))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [.blue, .purple],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                    
-                    Text("Stay in touch with your loved ones")
-                        .font(.system(size: 14, weight: .medium, design: .rounded))
-                        .foregroundColor(.gray)
-                }
-                .padding(.top, 40)
-                .scaleEffect(isAnimating ? 1.0 : 0.95)
+            Circle()
+                .fill(Color(red: 0.96, green: 0.62, blue: 0.04).opacity(0.06)) // Amber glow
+                .frame(width: 280, height: 280)
+                .blur(radius: 80)
+                .offset(x: 120, y: 150)
+            
+            VStack(spacing: 28) {
+                Spacer()
                 
-                // Form Card
-                VStack(spacing: 16) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Your name:")
-                            .font(.system(size: 14, weight: .bold, design: .rounded))
-                            .foregroundColor(.white.opacity(0.8))
-                        
-                        TextField("Enter your name...", text: $name)
-                            .padding()
-                            .background(Color.white.opacity(0.05))
-                            .cornerRadius(15)
+                // Card Container (Frosted Glass)
+                VStack(spacing: 24) {
+                    VStack(spacing: 8) {
+                        Text("Welcome Home")
+                            .font(.system(size: 28, weight: .bold, design: .rounded))
                             .foregroundColor(.white)
-                            .font(.system(size: 15, design: .rounded))
+                            .multilineTextAlignment(.center)
+                        
+                        Text("Tell us your name to start your journey.")
+                            .font(.system(size: 14, weight: .regular, design: .default))
+                            .foregroundColor(.gray)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 16)
+                    }
+                    .scaleEffect(isAnimating ? 1.0 : 0.96)
+                    
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("YOUR NAME")
+                            .font(.system(size: 11, weight: .bold, design: .default))
+                            .foregroundColor(.white.opacity(0.6))
+                            .tracking(1.5)
+                        
+                        TextField("Your Name", text: $name)
+                            .padding()
+                            .background(Color.white.opacity(0.04))
+                            .cornerRadius(12)
+                            .foregroundColor(.white)
+                            .font(.system(size: 16, design: .default))
                             .overlay(
-                                RoundedRectangle(cornerRadius: 15)
-                                    .stroke(Color.white.opacity(0.1), lineWidth: 1)
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(Color.white.opacity(0.08), lineWidth: 1)
                             )
                             .onChange(of: name) { oldValue, newValue in
                                 if newValue.count > 20 {
@@ -65,45 +69,49 @@ struct OnboardingView: View {
                                 }
                             }
                     }
+                    
+                    // Start Button
+                    Button(action: {
+                        if !state.isMuted {
+                            SoundEffect.success.play()
+                        }
+                        state.selectUser(name: name)
+                    }) {
+                        Text("Start Connecting")
+                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(
+                                LinearGradient(
+                                    colors: [Color(red: 0.05, green: 0.58, blue: 0.53), Color(red: 0.96, green: 0.62, blue: 0.04)],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .cornerRadius(14)
+                            .shadow(color: Color(red: 0.05, green: 0.58, blue: 0.53).opacity(0.35), radius: 12, x: 0, y: 4)
+                    }
+                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
-                .padding(24)
+                .padding(28)
                 .background(
-                    RoundedRectangle(cornerRadius: 30)
+                    RoundedRectangle(cornerRadius: 24)
                         .fill(Color.white.opacity(0.02))
+                        .background(.ultraThinMaterial)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 30)
-                                .stroke(Color.white.opacity(0.05), lineWidth: 1)
+                            RoundedRectangle(cornerRadius: 24)
+                                .stroke(Color.white.opacity(0.1), lineWidth: 1)
                         )
                 )
                 
-                // Submit Button
-                Button(action: {
-                    SoundEffect.success.play()
-                    state.selectUser(name: name)
-                }) {
-                    Text("Get started 🚀")
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(
-                            LinearGradient(
-                                colors: [.blue, .purple],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .cornerRadius(18)
-                        .shadow(color: Color.blue.opacity(0.4), radius: 10, x: 0, y: 5)
-                }
-                .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                
+                Spacer()
                 Spacer()
             }
             .padding(24)
         }
         .onAppear {
-            withAnimation(.easeOut(duration: 0.8)) {
+            withAnimation(.easeOut(duration: 0.6)) {
                 isAnimating = true
             }
         }

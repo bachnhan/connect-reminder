@@ -27,14 +27,18 @@ struct Contact: Identifiable, Codable {
     var name: String            // Contact name
     var email: String?          // Contact email
     var phone: String?          // Contact phone number
+    var zalo: String?           // Contact Zalo username/phone
+    var facebook: String?       // Contact Facebook profile URL/username
     var intervalDays: Int       // Reminder frequency (days)
     var lastConnectedDate: Date // Last connection timestamp
+    var connectionHistory: [Date] // History log of check-in dates
 }
 ```
 
 ---
 
 ## 3. Global AppState Fields
+AppState is isolated to `@MainActor` to ensure concurrency safety.
 
 ### AppState Properties
 
@@ -43,6 +47,7 @@ struct Contact: Identifiable, Codable {
 | `userSelected` | `Bool` | `false` | Tracks whether onboarding setup has been completed. |
 | `userName` | `String` | `""` | User's name. |
 | `contacts` | `[Contact]` | `[]` | List of all registered contacts. |
+| `isMuted` | `Bool` | `false` | Global sound effects preference toggle. |
 
 ---
 
@@ -51,6 +56,7 @@ struct Contact: Identifiable, Codable {
 To ensure data integrity and prevent UI breakages or runtime crashes:
 *   **String Length Validation:** User and contact names are limited to **20 characters** via `.onChange` blocks.
 *   **Integer Overflow Prevention:** Numerical inputs (intervals) are checked and bounded to prevent overflow on casting.
+*   **Tap Targets:** Minimum size of interactive controls is set to **44pt**.
 
 ---
 
@@ -65,11 +71,29 @@ func selectUser(name: String)
 #### `addContact`
 Registers a new contact reminder:
 ```swift
-func addContact(name: String, email: String?, phone: String?, intervalDays: Int)
+func addContact(name: String, email: String?, phone: String?, zalo: String?, facebook: String?, intervalDays: Int)
+```
+
+#### `markConnected`
+Registers a check-in event, logging the date to history and resetting the timer:
+```swift
+func markConnected(contactId: UUID)
+```
+
+#### `updateContact`
+Edits a contact's parameters and reschedules reminders:
+```swift
+func updateContact(contactId: UUID, name: String, email: String?, phone: String?, zalo: String?, facebook: String?, intervalDays: Int)
+```
+
+#### `deleteContact`
+Removes a contact and cancels pending notifications:
+```swift
+func deleteContact(contactId: UUID)
 ```
 
 #### `resetApp`
-Wipes all local state data and resets application to onboarding:
+Wipes all local state data, resets settings, cancels all notifications, and resets application to onboarding:
 ```swift
 func resetApp()
 ```

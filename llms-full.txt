@@ -9,7 +9,8 @@
 2. AI Agent Standards & Personas
 3. Architecture & State Schema
 4. UI, Styling & Glassmorphism Conventions
-5. Pre-Commit Verification Checklist
+5. Design System & UI Mockups
+6. Pre-Commit Verification Checklist
 
 ---
 
@@ -28,18 +29,23 @@ connect-reminder/
 ├── project.yml              # XcodeGen project specification file
 ├── ConnectReminder/         # Native iOS application source code
 │   ├── ConnectReminderApp.swift # Application entry point
-│   ├── Models.swift         # Data structures and Enums
-│   ├── AppState.swift       # Global Business logic and state manager
+│   ├── Models.swift         # Data structures, Enums, and status decay logic
+│   ├── AppState.swift       # MainActor isolated state manager and CRUD logic
+│   ├── NotificationManager.swift # Local push notifications helper
 │   ├── SoundManager.swift   # Direct PCM audio synthesizer
 │   ├── ContentView.swift    # View router (Onboarding vs Main Dashboard)
 │   └── Views/               # SwiftUI views
 │       ├── OnboardingView.swift   # Setup view
-│       ├── MainDashboardView.swift# Root tab coordinator
-│       ├── ProfileView.swift      # User profile
-│       └── SettingsView.swift     # Options and reset config
+│       ├── MainDashboardView.swift# Main unified single-screen dashboard
+│       ├── AddConnectionView.swift# Frosted glass contact creator sheet
+│       ├── ContactDetailView.swift# Frosted glass detail, log timeline, and edit sheet
+│       ├── ContactPickerView.swift# ContactsUI representable wrapper view
+│       ├── ProfileView.swift      # User profile name editor card
+│       └── SettingsView.swift     # Options, sound preferences, and reset config
+├── ConnectReminderTests/    # Swift Testing unit tests target
 ```
 
-### Local Development Commands
+### Local Development & Test Commands
 1. **Generate Xcode Project**:
    ```bash
    xcodegen generate
@@ -47,6 +53,10 @@ connect-reminder/
 2. **Build Application on Simulator**:
    ```bash
    xcodebuild -project ConnectReminder.xcodeproj -scheme ConnectReminder -sdk iphonesimulator build
+   ```
+3. **Run Unit and UI Tests**:
+   ```bash
+   xcodebuild -project ConnectReminder.xcodeproj -scheme ConnectReminder -sdk iphonesimulator -destination "platform=iOS Simulator,name=iPhone 17 Pro" test
    ```
 
 ---
@@ -72,43 +82,82 @@ AI Coding Assistants working on this codebase must adhere to the standards outli
 
 ### Data Store Lifecycle (`AppState.swift`)
 - All persistence goes through `UserDefaults.standard` under the key `"ConnectReminderState"`.
-- AppState uses Swift's native `@Observable` macro to track fields.
-- Modifying state calls `saveState()`, which encodes a `PersistedState` struct into JSON binary data.
-- Initializing the app (`init()`) triggers `loadState()` to decode and restore the state.
+- AppState uses Swift's native `@Observable` macro and is isolated to `@MainActor` to ensure safe concurrent mutations.
+- Modifying state properties calls `saveState()`, which encodes a `PersistedState` struct into JSON binary data.
+- Initializing the app (`init()`) triggers `loadState()` to decode and restore the state, and requests user notification authorizations.
 
 ### Key AppState Operations
-- `selectUser(name)`: Clears state, starts onboarding parameters.
-- `addContact(...)`: Adds a new contact reminder to the list.
-- `resetApp()`: Wipes `UserDefaults`, clears history, redirects user to onboarding view.
+- `selectUser(name)`: Sets the username and completes onboarding.
+- `addContact(...)`: Adds a contact reminder, initializes history log, and schedules push reminders.
+- `markConnected(contactId)`: Appends check-in timestamp to contact history, resets the timer, and schedules next notification.
+- `updateContact(...)`: Edits contact parameters and reschedules alerts.
+- `deleteContact(contactId)`: Removes a contact and cancels pending local notifications.
+- `resetApp()`: Wipes `UserDefaults`, cancels all notifications, and redirects user to onboarding view.
 
 ### Validation & Hardening Rules
-- **String Length Limits**: Input text fields are limited using `.onChange` observers to prevent layout breaking and memory bloat (User Name: max 20 chars).
+- **String Length Limits**: Input text fields are limited to **20 characters** using `.onChange` observers to prevent layout breaking.
 - **Integer Overflow Prevention**: All numerical conversions check bounds before casting to prevent arithmetic overflow crashes in Swift.
+- **Tap Targets**: Minimum size of interactive control tap areas is set to **44x44pt**.
 
 ---
 
 ## 4. UI, Styling & Glassmorphism Conventions
 
-### Glassmorphism Card Formula
-SwiftUI cards are styled using semi-transparent white fills and thin, reflective borders over dark backgrounds:
+### iOS Glassmorphism Formula
+SwiftUI cards are styled using semi-transparent white fills, material background blurs, and thin borders over dark backgrounds:
 ```swift
 VStack {
     // Card contents
 }
 .padding(20)
 .background(
-    RoundedRectangle(cornerRadius: 24)
-        .fill(Color.white.opacity(0.02)) // Glass overlay
+    RoundedRectangle(cornerRadius: 18)
+        .fill(Color.white.opacity(0.02)) // Thin glass overlay
+        .background(.ultraThinMaterial)
         .overlay(
-            RoundedRectangle(cornerRadius: 24)
-                .stroke(Color.white.opacity(0.05), lineWidth: 1) // Reflection rim
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(Color.white.opacity(0.08), lineWidth: 1) // Reflection rim
         )
 )
 ```
 
+### Brand Color Accents
+- **Aurora Teal (`#0D9488`):** Safe status (last connected <= 50% of interval).
+- **Star Amber (`#F59E0B`):** Warning status (50% < last connected <= 100% of interval).
+- **Stardust Indigo (`#6366F1`):** Overdue status (last connected > 100% of interval; pulses via visual animation).
+
 ---
 
-## 5. Pre-Commit Verification Checklist
+## 5. Design System & UI Mockups
+
+This section specifies the visual style, design system, and mockup screens designed using **Stitch MCP** for the **Connect Reminder** application.
+
+### Creative North Star: "The Celestial Hearth"
+The creative concept behind **Connect Reminder** is **"The Celestial Hearth"**—a warm, ambient deep-space canvas where relationships are stars that glow, pulse, and decay (cool down) over time.
+- **Warm / Active Connection:** Glows with vibrant **Aurora Teal** (`#0D9488`) or **Star Amber** (`#F59E0B`).
+- **Cooling / Overdue Connection:** Fades to a soft **Stardust Indigo** (`#6366F1`) and eventually to a cold **Space Grey** (`#334155`).
+- **The "No-Line" Rule:** Absolutely no harsh solid borders or dividers. Section division is done via background depth (layering) or soft gradient glows. We use white outlines at 10% opacity (`#FFFFFF` with 0.1 alpha) for glass card edges.
+- **Glassmorphism:** Frosted surfaces with `backdrop-filter: blur(20px)` and thin semi-transparent outlines.
+- **Typography:** **Outfit** for headers/displays, **Inter** for body text and input fields.
+- **Roundness:** Bounded to `ROUND_TWELVE` (12px or full roundness) for smooth, premium physical card appearance.
+
+### Design System Tokens
+Created on Stitch MCP under project `projects/7797772821533754131`:
+- **Design System Asset Name:** `assets/14183084693201452147`
+- **Color Mode:** Dark
+- **Primary Color:** `#0D9488` (Teal)
+- **Secondary Color:** `#F59E0B` (Amber)
+- **Tertiary Color:** `#6366F1` (Indigo)
+- **Neutral Background:** `#0B0F19` (Deep Space)
+
+### Stitch MCP Generated Screens
+- **Screen 1: Onboarding (Name Input):** `projects/7797772821533754131/screens/f613e3c8b8a14ade8ea8e68fe32d51b7`
+- **Screen 2: Dashboard (My Reminders):** `projects/7797772821533754131/screens/1eb6a406390a457aa88cb3e77d6e7f80`
+- **Screen 3: Add Connection Form:** `projects/7797772821533754131/screens/2cce9445dacc4423981f618e29bcbb7f`
+
+---
+
+## 6. Pre-Commit Verification Checklist
 
 An updated and detailed pre-commit checklist must be verified:
 
@@ -120,7 +169,13 @@ An updated and detailed pre-commit checklist must be verified:
    ```bash
    xcodebuild -project ConnectReminder.xcodeproj -scheme ConnectReminder -sdk iphonesimulator -quiet build
    ```
-3. **Clean Code Verification**:
+3. **Unit and UI Tests Passing**:
+   ```bash
+   xcodebuild -project ConnectReminder.xcodeproj -scheme ConnectReminder -sdk iphonesimulator -destination "platform=iOS Simulator,name=iPhone 17 Pro" test
+   ```
+   *Requirement:* Must complete successfully with `** TEST SUCCEEDED **`.
+4. **Clean Code Verification**:
    - Strip temporary debug `print` statements.
    - Verify correct frameworks are imported.
    - Ensure new properties are mapped to `PersistedState` and handled properly in `loadState()`.
+

@@ -13,22 +13,29 @@ This repository contains the complete Swift/SwiftUI implementation of the iOS ap
 ## Architecture & State
 
 - [AppState.swift](file:///Users/cation/connect-reminder/ConnectReminder/AppState.swift): Core `@Observable` state store that manages contact list, reminder triggers, preference configurations, and persistence triggers.
-- [Models.swift](file:///Users/cation/connect-reminder/ConnectReminder/Models.swift): Data structures and domain models.
+- [Models.swift](file:///Users/cation/connect-reminder/ConnectReminder/Models.swift): Data structures and domain models (decay thresholds).
+- [NotificationManager.swift](file:///Users/cation/connect-reminder/ConnectReminder/NotificationManager.swift): Helper that schedules and manages system-level local iOS push notifications for contacts when they become overdue.
 - [state-schema.md](file:///Users/cation/connect-reminder/docs/schema/state-schema.md): Documentation on data schemas, persistence keys, local storage via `UserDefaults`, and business logic workflows.
 
 ## Features & UI Mechanics
 
 - [conventions.md](file:///Users/cation/connect-reminder/docs/development/conventions.md): Code conventions, UI styling guidelines (Glassmorphism), and asset requirements.
+- [design-system.md](file:///Users/cation/connect-reminder/docs/features/design-system.md): Stitch MCP design system tokens, visual rules, and mockup screen layouts.
 - [SoundManager.swift](file:///Users/cation/connect-reminder/ConnectReminder/SoundManager.swift): Dynamic, zero-dependency wav audio synthesizer producing real-time sound effects (clicks, success chiming).
 
 ## Views & Interfaces
 
 - [ContentView.swift](file:///Users/cation/connect-reminder/ConnectReminder/ContentView.swift): Entry point determining whether to display onboarding or the main dashboard.
 - [OnboardingView.swift](file:///Users/cation/connect-reminder/ConnectReminder/Views/OnboardingView.swift): Initial onboarding form.
-- [MainDashboardView.swift](file:///Users/cation/connect-reminder/ConnectReminder/Views/MainDashboardView.swift): Main tab-bar shell coordinating dashboard views.
-- [ProfileView.swift](file:///Users/cation/connect-reminder/ConnectReminder/Views/ProfileView.swift): User profile and settings overview.
-- [SettingsView.swift](file:///Users/cation/connect-reminder/ConnectReminder/Views/SettingsView.swift): Configuration screen with data management and reset options.
+- [MainDashboardView.swift](file:///Users/cation/connect-reminder/ConnectReminder/Views/MainDashboardView.swift): Main unified single-screen dashboard.
+- [AddConnectionView.swift](file:///Users/cation/connect-reminder/ConnectReminder/Views/AddConnectionView.swift): Frosted glass sheet for adding new contact reminders and importing contacts.
+- [ContactDetailView.swift](file:///Users/cation/connect-reminder/ConnectReminder/Views/ContactDetailView.swift): Frosted glass sheet for contact detail editing, check-in history logs, and deletion.
+- [ContactPickerView.swift](file:///Users/cation/connect-reminder/ConnectReminder/Views/ContactPickerView.swift): UIKit Contacts picker sheet representable wrapper.
+- [ProfileView.swift](file:///Users/cation/connect-reminder/ConnectReminder/Views/ProfileView.swift): User profile settings card.
+- [SettingsView.swift](file:///Users/cation/connect-reminder/ConnectReminder/Views/SettingsView.swift): Configuration screen with sound toggle and database reset.
 
 ## Verification & Testing
 
 - [pre-commit-checklist.md](file:///Users/cation/connect-reminder/docs/development/pre-commit-checklist.md): Procedural steps for building, formatting, and verifying code quality before committing changes.
+- [ConnectReminderTests.swift](file:///Users/cation/connect-reminder/ConnectReminderTests/ConnectReminderTests.swift): Unit tests covering AppState and decay status calculations using Swift Testing.
+
